@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Trip, Item, CATEGORIES } from './types';
+import { clearAllItemImageFiles, deleteItemImageFile } from '../utils/itemImage';
 
 const TRIPS_KEY = '@packitfy:trips';
 const ITEMS_KEY = '@packitfy:items';
@@ -70,6 +71,9 @@ export async function updateTrip(updated: Trip): Promise<void> {
 
 export async function deleteTrip(tripId: string): Promise<void> {
   const [trips, items] = await Promise.all([getTrips(), getItems()]);
+  items
+    .filter((item) => item.tripId === tripId && item.imageUri)
+    .forEach((item) => deleteItemImageFile(item.imageUri));
   await AsyncStorage.multiSet([
     [TRIPS_KEY, JSON.stringify(trips.filter((trip) => trip.id !== tripId))],
     [ITEMS_KEY, JSON.stringify(items.filter((item) => item.tripId !== tripId))],
@@ -119,6 +123,10 @@ export async function updateItem(updated: Item): Promise<void> {
 
 export async function deleteItem(itemId: string): Promise<void> {
   const items = await getItems();
+  const target = items.find((i) => i.id === itemId);
+  if (target?.imageUri) {
+    deleteItemImageFile(target.imageUri);
+  }
   const filtered = items.filter((i) => i.id !== itemId);
   await saveItems(filtered);
 }
@@ -147,6 +155,7 @@ export async function replaceAllTripData(trips: Trip[], items: Item[]): Promise<
 }
 
 export async function clearAllTripData(): Promise<void> {
+  clearAllItemImageFiles();
   await AsyncStorage.multiSet([
     [TRIPS_KEY, JSON.stringify([])],
     [ITEMS_KEY, JSON.stringify([])],

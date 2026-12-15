@@ -6,10 +6,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   Modal,
-  FlatList,
   Platform,
   Switch,
   Alert,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -75,21 +75,26 @@ export default function CreateTripScreen() {
   const handleSave = async () => {
     if (!validate()) return;
     setLoading(true);
-    const now = new Date().toISOString();
-    const trip: Trip = {
-      id: generateId(),
-      name: name.trim(),
-      tripType,
-      notes: notes.trim(),
-      reminderEnabled: Platform.OS !== 'web' && reminderEnabled,
-      departureDate,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await createTrip(trip);
-    rescheduleTripReminders(trip.id);
-    setLoading(false);
-    router.back();
+    try {
+      const now = new Date().toISOString();
+      const trip: Trip = {
+        id: generateId(),
+        name: name.trim(),
+        tripType,
+        notes: notes.trim(),
+        reminderEnabled: Platform.OS !== 'web' && reminderEnabled,
+        departureDate,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await createTrip(trip);
+      rescheduleTripReminders(trip.id);
+      router.back();
+    } catch {
+      Alert.alert('Gagal menyimpan', 'Tidak dapat menyimpan data liburan. Silakan coba lagi.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDateChange = (_: any, selected?: Date) => {
@@ -106,14 +111,18 @@ export default function CreateTripScreen() {
     <ScreenBackground>
       <ScreenHeader title="Buat liburan" showBack />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 160 },
-        ]}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 160 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         {/* Nama liburan */}
         <FormField
           label="Nama liburan"
@@ -186,7 +195,8 @@ export default function CreateTripScreen() {
             />
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Bottom buttons */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing.md }]}>
@@ -245,7 +255,7 @@ export default function CreateTripScreen() {
           activeOpacity={1}
           onPress={() => setShowTypePicker(false)}
         >
-          <View style={styles.pickerSheet}>
+          <View style={[styles.pickerSheet, { paddingBottom: insets.bottom + Spacing.xl }]}>
             <Text style={styles.pickerTitle}>Jenis perjalanan</Text>
             <TouchableOpacity
               style={styles.pickerOption}

@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   View,
   FlatList,
   Text,
@@ -33,18 +34,27 @@ export default function ItemsScreen() {
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [showCategoryFilter, setShowCategoryFilter] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!id) return;
-    const [t, i] = await Promise.all([
-      getTripById(id),
-      getItemsByTripId(id),
-    ]);
-    setTrip(t);
-    setItems(i);
+    try {
+      setLoadError(false);
+      const [t, i] = await Promise.all([
+        getTripById(id),
+        getItemsByTripId(id),
+      ]);
+      setTrip(t);
+      setItems(i);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoaded(true);
+    }
   }, [id]);
 
   useFocusEffect(
@@ -56,8 +66,13 @@ export default function ItemsScreen() {
   const handleTogglePacked = async (item: Item) => {
     const updated = { ...item, packed: !item.packed };
     setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
-    await updateItem(updated);
-    rescheduleTripReminders(item.tripId);
+    try {
+      await updateItem(updated);
+      rescheduleTripReminders(item.tripId);
+    } catch {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? item : i)));
+      Alert.alert('Gagal memperbarui', 'Tidak dapat menyimpan status barang.');
+    }
   };
 
   const handlePressItem = (item: Item) => {
@@ -132,9 +147,13 @@ export default function ItemsScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>
-              {items.length === 0
-                ? 'Belum ada barang. Tambahkan barang yang ingin kamu bawa.'
-                : 'Tidak ada barang yang cocok.'}
+              {loadError
+                ? 'Gagal memuat data barang dari penyimpanan perangkat.'
+                : loaded && !trip
+                  ? 'Liburan tidak ditemukan atau sudah dihapus.'
+                  : items.length === 0
+                    ? 'Belum ada barang. Tambahkan barang yang ingin kamu bawa.'
+                    : 'Tidak ada barang yang cocok.'}
             </Text>
           </View>
         }
@@ -161,7 +180,7 @@ export default function ItemsScreen() {
             onPress={() => setShowCategoryFilter(false)}
             accessibilityLabel="Tutup filter kategori"
           />
-          <View style={styles.filterSheet}>
+          <View style={[styles.filterSheet, { paddingBottom: insets.bottom + Spacing.xl }]}>
             <Text style={styles.filterTitle}>Filter kategori</Text>
             <ScrollView>
               {[null, ...categories].map((category) => (

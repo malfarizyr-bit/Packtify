@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -615,10 +616,14 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setShowProfileModal(false)}
       >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setShowProfileModal(false)}
+        <KeyboardAvoidingView
+          style={styles.flexOne}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowProfileModal(false)}
+          >
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>Edit profil</Text>
 
@@ -689,6 +694,7 @@ export default function SettingsScreen() {
             </View>
           </Pressable>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ─── Confirm Import Modal ──────────────────────────────────────────── */}
@@ -710,10 +716,14 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setShowWipeModal(false)}
       >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setShowWipeModal(false)}
+        <KeyboardAvoidingView
+          style={styles.flexOne}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowWipeModal(false)}
+          >
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>Hapus semua data?</Text>
             <Text style={styles.modalMessage}>
@@ -755,6 +765,7 @@ export default function SettingsScreen() {
             </View>
           </Pressable>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </ScreenBackground>
   );
@@ -762,6 +773,7 @@ export default function SettingsScreen() {
 
 const makeStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
+    flexOne: { flex: 1 },
     scroll: { flex: 1 },
     content: {
       paddingHorizontal: Spacing.lg,

@@ -38,26 +38,32 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [trips, setTrips] = useState<TripWithProgress[]>([]);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
-    // Seed on first run
-    await seedIfEmpty();
+    try {
+      setLoadError(false);
+      // Seed on first run
+      await seedIfEmpty();
 
-    const [allTrips, allItems] = await Promise.all([getTrips(), getItems()]);
+      const [allTrips, allItems] = await Promise.all([getTrips(), getItems()]);
 
-    // Attach progress and sort by departureDate ascending
-    const withProgress: TripWithProgress[] = allTrips
-      .map((trip) => {
-        const tripItems: Item[] = allItems.filter((i) => i.tripId === trip.id);
-        return {
-          ...trip,
-          packed: tripItems.filter((i) => i.packed).length,
-          total: tripItems.length,
-        };
-      })
-      .sort((a, b) => a.departureDate.localeCompare(b.departureDate));
+      // Attach progress and sort by departureDate ascending
+      const withProgress: TripWithProgress[] = allTrips
+        .map((trip) => {
+          const tripItems: Item[] = allItems.filter((i) => i.tripId === trip.id);
+          return {
+            ...trip,
+            packed: tripItems.filter((i) => i.packed).length,
+            total: tripItems.length,
+          };
+        })
+        .sort((a, b) => a.departureDate.localeCompare(b.departureDate));
 
-    setTrips(withProgress);
+      setTrips(withProgress);
+    } catch {
+      setLoadError(true);
+    }
   }, []);
 
   useFocusEffect(
@@ -129,8 +135,9 @@ export default function HomeScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>
-              Belum ada liburan. Buat liburan pertamamu dan mulai siapkan barang
-              bawaan.
+              {loadError
+                ? 'Gagal memuat daftar liburan dari penyimpanan perangkat.'
+                : 'Belum ada liburan. Buat liburan pertamamu dan mulai siapkan barang bawaan.'}
             </Text>
           </View>
         }

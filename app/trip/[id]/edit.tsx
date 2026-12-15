@@ -9,6 +9,7 @@ import {
   Platform,
   Switch,
   Alert,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,16 +58,20 @@ export default function EditTripScreen() {
 
   useEffect(() => {
     if (!id) return;
-    getTripById(id).then((t) => {
-      if (t) {
-        setTrip(t);
-        setName(t.name);
-        setTripType(t.tripType);
-        setDepartureDate(t.departureDate);
-        setNotes(t.notes ?? '');
-        setReminderEnabled(Platform.OS !== 'web' && (t.reminderEnabled ?? false));
-      }
-    });
+    getTripById(id)
+      .then((t) => {
+        if (t) {
+          setTrip(t);
+          setName(t.name);
+          setTripType(t.tripType);
+          setDepartureDate(t.departureDate);
+          setNotes(t.notes ?? '');
+          setReminderEnabled(Platform.OS !== 'web' && (t.reminderEnabled ?? false));
+        }
+      })
+      .catch(() => {
+        Alert.alert('Gagal memuat', 'Tidak dapat membaca data liburan.');
+      });
   }, [id]);
 
   const validate = (): boolean => {
@@ -93,19 +98,24 @@ export default function EditTripScreen() {
   const handleSave = async () => {
     if (!validate() || !trip) return;
     setLoading(true);
-    const updated: Trip = {
-      ...trip,
-      name: name.trim(),
-      tripType,
-      notes: notes.trim(),
-      reminderEnabled: Platform.OS !== 'web' && reminderEnabled,
-      departureDate,
-      updatedAt: new Date().toISOString(),
-    };
-    await updateTrip(updated);
-    rescheduleTripReminders(updated.id);
-    setLoading(false);
-    router.back();
+    try {
+      const updated: Trip = {
+        ...trip,
+        name: name.trim(),
+        tripType,
+        notes: notes.trim(),
+        reminderEnabled: Platform.OS !== 'web' && reminderEnabled,
+        departureDate,
+        updatedAt: new Date().toISOString(),
+      };
+      await updateTrip(updated);
+      rescheduleTripReminders(updated.id);
+      router.back();
+    } catch {
+      Alert.alert('Gagal menyimpan', 'Tidak dapat memperbarui data liburan. Silakan coba lagi.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDateChange = (_: any, selected?: Date) => {
@@ -138,14 +148,18 @@ export default function EditTripScreen() {
     <ScreenBackground>
       <ScreenHeader title="Edit liburan" subtitle={trip.name} showBack />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 160 },
-        ]}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 160 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         {/* Nama liburan */}
         <FormField
           label="Nama liburan"
@@ -223,7 +237,8 @@ export default function EditTripScreen() {
           onPress={() => setShowDeleteDialog(true)}
           disabled={deleting || loading}
         />
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Bottom buttons */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing.md }]}>
@@ -282,7 +297,7 @@ export default function EditTripScreen() {
           activeOpacity={1}
           onPress={() => setShowTypePicker(false)}
         >
-          <View style={styles.pickerSheet}>
+          <View style={[styles.pickerSheet, { paddingBottom: insets.bottom + Spacing.xl }]}>
             <Text style={styles.pickerTitle}>Jenis perjalanan</Text>
             <TouchableOpacity
               style={styles.pickerOption}

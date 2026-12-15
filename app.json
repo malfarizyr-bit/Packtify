@@ -57,7 +57,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Izinkan Packitfy mengakses galeri untuk memilih foto profil."
+          "photosPermission": "Izinkan Packitfy mengakses galeri untuk memilih foto profil dan barang.",
+          "cameraPermission": "Izinkan Packitfy menggunakan kamera untuk mengambil foto barang."
         }
       ]
     ],

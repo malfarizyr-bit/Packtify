@@ -110,6 +110,7 @@ export function validateBackupPayload(raw: unknown): PackitfyBackup | null {
     if (!isNonEmptyString(obj.category)) return null;
     if (typeof obj.packed !== 'boolean') return null;
     if (obj.notes !== undefined && typeof obj.notes !== 'string') return null;
+    if (obj.imageUri !== undefined && typeof obj.imageUri !== 'string') return null;
 
     itemIds.add(obj.id);
     validatedItems.push({
@@ -120,6 +121,7 @@ export function validateBackupPayload(raw: unknown): PackitfyBackup | null {
       category: obj.category.trim(),
       packed: obj.packed,
       notes: obj.notes,
+      ...(obj.imageUri ? { imageUri: obj.imageUri } : {}),
     });
   }
 

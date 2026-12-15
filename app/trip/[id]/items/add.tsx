@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   ScrollView,
@@ -16,9 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import ScreenBackground from '../../../../components/ScreenBackground';
 import ScreenHeader from '../../../../components/ScreenHeader';
 import FormField from '../../../../components/FormField';
+import ItemPhotoPicker from '../../../../components/ItemPhotoPicker';
 import PrimaryButton from '../../../../components/PrimaryButton';
 import SecondaryButton from '../../../../components/SecondaryButton';
 import { getTripById, createItem, generateId, getCustomCategories, createCustomCategory } from '../../../../store/storage';
+import { saveItemImage } from '../../../../utils/itemImage';
 import { rescheduleTripReminders } from '../../../../utils/reminders';
 import { Trip, Item, Category, BuiltInCategory, CATEGORIES, CATEGORY_SUGGESTIONS } from '../../../../store/types';
 import {
@@ -41,6 +44,7 @@ export default function AddItemScreen() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
+  const [imageUri, setImageUri] = useState<string | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
   const [category, setCategory] = useState<Category>('Pakaian');
   const [customCategories, setCustomCategories] = useState<string[]>([]);
@@ -103,19 +107,31 @@ export default function AddItemScreen() {
   const handleSave = async () => {
     if (!validate() || !id) return;
     setLoading(true);
-    const item: Item = {
-      id: generateId(),
-      tripId: id,
-      name: name.trim(),
-      quantity,
-      category,
-      packed: false,
-      notes: notes.trim(),
-    };
-    await createItem(item);
-    rescheduleTripReminders(id);
-    setLoading(false);
-    router.back();
+    try {
+      const itemId = generateId();
+      let storedImageUri: string | undefined;
+      if (imageUri) {
+        storedImageUri = await saveItemImage(imageUri, itemId);
+      }
+
+      const item: Item = {
+        id: itemId,
+        tripId: id,
+        name: name.trim(),
+        quantity,
+        category,
+        packed: false,
+        notes: notes.trim(),
+        ...(storedImageUri ? { imageUri: storedImageUri } : {}),
+      };
+      await createItem(item);
+      rescheduleTripReminders(id);
+      router.back();
+    } catch {
+      Alert.alert('Gagal menyimpan barang', 'Terjadi kesalahan saat menyimpan data atau foto barang.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -128,7 +144,7 @@ export default function AddItemScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={0}
       >
         <ScrollView
@@ -210,6 +226,11 @@ export default function AddItemScreen() {
             maxLength={500}
           />
 
+          <ItemPhotoPicker
+            imageUri={imageUri}
+            onChange={setImageUri}
+          />
+
           {/* Jumlah */}
           <View style={styles.fieldWrapper}>
             <Text style={styles.fieldLabel}>Jumlah</Text>
@@ -266,7 +287,7 @@ export default function AddItemScreen() {
             onPress={() => setShowCategoryPicker(false)}
             accessibilityLabel="Tutup pilihan kategori"
           />
-          <View style={styles.pickerSheet}>
+          <View style={[styles.pickerSheet, { paddingBottom: insets.bottom + Spacing.xl }]}>
             <Text style={styles.pickerTitle}>Kategori</Text>
             <ScrollView style={styles.categoryList}>
               {[...CATEGORIES, ...customCategories].map((c) => (

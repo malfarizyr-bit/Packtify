@@ -31,6 +31,7 @@ export interface Item {
   category: Category;
   packed: boolean;
   notes?: string;
+  imageUri?: string;
 }
 
 export const TRIP_TYPES: TripType[] = [
