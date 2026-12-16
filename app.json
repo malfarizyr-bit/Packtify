@@ -23,7 +23,8 @@
       },
       "package": "com.packitfy.app",
       "permissions": [
-        "POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -47,8 +48,14 @@
         {
           "android": {
             "datePicker": {
-              "colorControlNormal": "#142543",
-              "colorControlActivated": "#F79D13"
+              "colorAccent": {
+                "light": "#F79D13",
+                "dark": "#F79D13"
+              },
+              "colorControlActivated": {
+                "light": "#F79D13",
+                "dark": "#F79D13"
+              }
             }
           }
         }
@@ -60,11 +67,23 @@
           "photosPermission": "Izinkan Packitfy mengakses galeri untuk memilih foto profil dan barang.",
           "cameraPermission": "Izinkan Packitfy menggunakan kamera untuk mengambil foto barang."
         }
-      ]
+      ],
+      "expo-splash-screen",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "scheme": "packitfy"
+    "scheme": "packitfy",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "01fb3dd7-a932-4eb8-a15d-9df25ebf4604"
+      }
+    }
   }
 }
