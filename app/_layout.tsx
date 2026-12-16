@@ -103,7 +103,7 @@ function RootContent() {
         </Stack>
       )}
 
-      {!splashFinished && (
+      {!splashFinished && themeLoaded && (
         <AnimatedSplash
           isReady={isReady}
           onReadyToHideNativeSplash={handleHideNativeSplash}

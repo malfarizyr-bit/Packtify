@@ -66,6 +66,7 @@ import {
   getReminderPermissionStatus,
   requestReminderPermission,
   rescheduleAll,
+  scheduleTestNotification,
 } from '../utils/reminders';
 import {
   applyBackupData,
@@ -120,6 +121,8 @@ export default function SettingsScreen() {
 
   // Time picker state
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [testingNotification, setTestingNotification] = useState(false);
+  const [testNotificationFeedback, setTestNotificationFeedback] = useState('');
 
   // Backup / Restore / Wipe state
   const [busyData, setBusyData] = useState(false);
@@ -267,6 +270,53 @@ export default function SettingsScreen() {
     setSettings(next);
     if (next.reminders.enabled) {
       await rescheduleAll();
+    }
+  };
+
+  const handleTestNotification = async () => {
+    if (testingNotification) return;
+    setTestingNotification(true);
+    setTestNotificationFeedback('');
+    try {
+      if (Platform.OS === 'web') {
+        setTestNotificationFeedback('Notifikasi lokal hanya tersedia di perangkat seluler.');
+        return;
+      }
+
+      let permission = await getReminderPermissionStatus();
+      if (permission !== 'granted') {
+        const granted = await requestReminderPermission();
+        permission = granted ? 'granted' : await getReminderPermissionStatus();
+      }
+
+      if (permission !== 'granted') {
+        setTestNotificationFeedback('Izin notifikasi belum aktif. Aktifkan izin Packitfy di pengaturan sistem, lalu coba lagi.');
+        Alert.alert(
+          'Izin notifikasi belum aktif',
+          'Aktifkan izin notifikasi Packitfy di pengaturan perangkat agar notifikasi uji dapat ditampilkan.',
+          [
+            { text: 'Nanti', style: 'cancel' },
+            { text: 'Buka pengaturan', onPress: () => { void Linking.openSettings(); } },
+          ]
+        );
+        return;
+      }
+
+      const result = await scheduleTestNotification();
+      setTestNotificationFeedback(
+        result.channelReady
+          ? 'Berhasil dijadwalkan. Notifikasi uji akan muncul dalam beberapa detik.'
+          : 'Notifikasi uji sudah dicoba dijadwalkan, tetapi channel Android gagal disiapkan. Expo Go Android memiliki keterbatasan pada channel/notifikasi; uji juga melalui build APK atau development build.'
+      );
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn('[Packitfy] Gagal menjadwalkan notifikasi uji:', error);
+      const expoGoNote = Platform.OS === 'android'
+        ? ' Expo Go Android memiliki keterbatasan pada channel/notifikasi; uji juga melalui build APK atau development build.'
+        : '';
+      setTestNotificationFeedback(`Gagal menjadwalkan notifikasi uji: ${errorMessage}.${expoGoNote}`);
+    } finally {
+      setTestingNotification(false);
     }
   };
 
@@ -495,6 +545,24 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             );
           })}
+          <View style={styles.testNotificationArea}>
+            <TouchableOpacity
+              style={[styles.permissionButton, testingNotification && styles.disabledButton]}
+              onPress={handleTestNotification}
+              disabled={testingNotification}
+              accessibilityRole="button"
+              accessibilityLabel="Test Notifikasi"
+            >
+              <Text style={styles.permissionButtonText}>
+                {testingNotification ? 'Menjadwalkan…' : 'Test Notifikasi'}
+              </Text>
+            </TouchableOpacity>
+            {!!testNotificationFeedback && (
+              <Text accessibilityLiveRegion="polite" style={styles.permissionText}>
+                {testNotificationFeedback}
+              </Text>
+            )}
+          </View>
         </View>
 
         {/* ─── DATA ────────────────────────────────────────────────────────── */}
@@ -868,6 +936,13 @@ const makeStyles = (Colors: ThemeColors) =>
     permissionBanner: {
       paddingVertical: Spacing.md,
       gap: Spacing.sm,
+    },
+    testNotificationArea: {
+      paddingVertical: Spacing.md,
+      gap: Spacing.sm,
+    },
+    disabledButton: {
+      opacity: 0.6,
     },
     permissionText: {
       fontFamily: FontFamily.regular,

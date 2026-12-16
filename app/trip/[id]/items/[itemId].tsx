@@ -209,7 +209,7 @@ export default function ItemDetailScreen() {
             <Image
               source={{ uri: item.imageUri }}
               style={styles.itemImage}
-              resizeMode="cover"
+              resizeMode="contain"
               onError={() => setImageLoadFailed(true)}
               accessibilityLabel={`Foto ${item.name}`}
             />
@@ -400,7 +400,7 @@ const makeStyles = (Colors: ThemeColors) =>
       borderRadius: Radius.md,
       borderWidth: 1,
       borderColor: Colors.line,
-      backgroundColor: Colors.background,
+      backgroundColor: Colors.surface,
       marginBottom: Spacing.md,
     },
     itemName: {

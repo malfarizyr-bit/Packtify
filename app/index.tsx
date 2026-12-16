@@ -9,7 +9,7 @@ import {
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Settings } from 'lucide-react-native';
+import { Moon, Settings, Sun } from 'lucide-react-native';
 import ScreenBackground from '../components/ScreenBackground';
 import PrimaryButton from '../components/PrimaryButton';
 import Logo from '../components/Logo';
@@ -35,7 +35,7 @@ interface TripWithProgress extends Trip {
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDark, setThemeMode } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [trips, setTrips] = useState<TripWithProgress[]>([]);
   const [loadError, setLoadError] = useState(false);
@@ -107,6 +107,17 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing.lg }]}>
         <TouchableOpacity
+          style={[styles.settingsButton, styles.themeButton, { top: insets.top + Spacing.lg }]}
+          onPress={() => { void setThemeMode(isDark ? 'light' : 'dark'); }}
+          accessibilityRole="button"
+          accessibilityLabel={isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+        >
+          {isDark
+            ? <Sun size={22} color={colors.accent} />
+            : <Moon size={22} color={colors.accent} />}
+        </TouchableOpacity>
+        <TouchableOpacity
           style={[styles.settingsButton, { top: insets.top + Spacing.lg }]}
           onPress={() => router.push('/settings' as never)}
           accessibilityRole="button"
@@ -174,6 +185,10 @@ const makeStyles = (Colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 10,
+    },
+    themeButton: {
+      left: Spacing.lg,
+      right: undefined,
     },
   headerTitle: {
     alignItems: 'center',

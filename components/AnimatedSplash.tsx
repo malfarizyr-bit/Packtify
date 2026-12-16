@@ -65,8 +65,8 @@ export default function AnimatedSplash({
   onReadyToHideNativeSplash,
   onFinish,
 }: AnimatedSplashProps) {
-  const { colors } = useTheme();
-  const navyColor = colors.textPrimary;
+  const { colors, isDark } = useTheme();
+  const navyColor = isDark ? '#FFFFFF' : colors.brandNavy;
   const amberColor = colors.accent;
   const bgColor = colors.background;
 
@@ -86,8 +86,6 @@ export default function AnimatedSplash({
 
   const packitOpacity = useSharedValue(0);
   const packitTranslateY = useSharedValue(6);
-  const fyOpacity = useSharedValue(0);
-  const fyTranslateY = useSharedValue(6);
 
   const fallbackOpacity = useSharedValue(0);
 
@@ -127,8 +125,6 @@ export default function AnimatedSplash({
       orbitProgress.value = 1;
       packitOpacity.value = 1;
       packitTranslateY.value = 0;
-      fyOpacity.value = 1;
-      fyTranslateY.value = 0;
       fallbackOpacity.value = 1;
 
       const timer = setTimeout(() => {
@@ -189,21 +185,6 @@ export default function AnimatedSplash({
       })
     );
 
-    fyOpacity.value = withDelay(
-      1600,
-      withTiming(1, {
-        duration: 400,
-        easing: EASE_OUT_CUBIC,
-      })
-    );
-    fyTranslateY.value = withDelay(
-      1600,
-      withTiming(0, {
-        duration: 400,
-        easing: EASE_OUT_CUBIC,
-      })
-    );
-
     // 5. 2000–2150ms: hold before 250ms fade-out (total 2400ms)
     const holdTimer = setTimeout(() => {
       setSequenceDone(true);
@@ -222,8 +203,6 @@ export default function AnimatedSplash({
     orbitProgress,
     packitOpacity,
     packitTranslateY,
-    fyOpacity,
-    fyTranslateY,
     fallbackOpacity,
   ]);
 
@@ -266,11 +245,6 @@ export default function AnimatedSplash({
     transform: [{ translateY: packitTranslateY.value }],
   }));
 
-  const fyStyle = useAnimatedStyle(() => ({
-    opacity: fyOpacity.value,
-    transform: [{ translateY: fyTranslateY.value }],
-  }));
-
   const fallbackStyle = useAnimatedStyle(() => ({
     opacity: fallbackOpacity.value,
   }));
@@ -297,26 +271,17 @@ export default function AnimatedSplash({
               />
             </SvgErrorBoundary>
 
-            {/* Stacked identical "Packitfy" Text layers preserve exact kerning while staggering "Packit" & "fy" */}
+            {/* One wordmark layer avoids Android rendering artifacts from overlapping transparent glyphs. */}
             <View style={styles.wordmarkAnchor}>
               <Animated.Text style={[styles.wordmark, { color: navyColor }, packitStyle]}>
-                Packit<Text style={styles.transparentText}>fy</Text>
-              </Animated.Text>
-              <Animated.Text
-                style={[
-                  styles.wordmark,
-                  styles.wordmarkOverlay,
-                  styles.transparentText,
-                  fyStyle,
-                ]}
-              >
-                Packit<Text style={{ color: amberColor }}>fy</Text>
+                <Text style={{ color: navyColor }}>Packit</Text>
+                <Text style={{ color: amberColor }}>fy</Text>
               </Animated.Text>
             </View>
           </>
         ) : (
           <Animated.View style={[styles.fallbackWrap, fallbackStyle]}>
-            {fallbackSplashSource !== null ? (
+            {!isDark && fallbackSplashSource !== null ? (
               <Image
                 source={fallbackSplashSource}
                 style={styles.fallbackLogo}
@@ -359,14 +324,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Figtree_800ExtraBold',
     fontSize: 40,
     letterSpacing: -0.8,
-  },
-  wordmarkOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  transparentText: {
-    color: 'transparent',
   },
   fallbackWrap: {
     width: LOGO_WIDTH,

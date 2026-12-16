@@ -75,16 +75,45 @@ function formatReminderBody(
   return `Berangkat ${offsetDays} hari lagi. ${uncheckedCount} barang belum dibawa.`;
 }
 
-export async function ensureReminderChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+export async function ensureReminderChannel(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
   try {
     await Notifications.setNotificationChannelAsync(PACKING_REMINDER_CHANNEL_ID, {
       name: 'Pengingat packing',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
-  } catch {
-    // Ignore channel creation failures on unsupported environments
+    return true;
+  } catch (error) {
+    // Some Expo Go Android runtimes reject native channel setup; scheduling can still be attempted.
+    console.warn('[Packitfy] Gagal menyiapkan notification channel:', error);
+    return false;
   }
+}
+
+/** Schedules an isolated short-lived notification without changing trip reminders. */
+export async function scheduleTestNotification(): Promise<{ channelReady: boolean }> {
+  if (Platform.OS === 'web') {
+    throw new Error('Notifikasi lokal hanya tersedia di perangkat seluler.');
+  }
+
+  // Do not let a native channel failure in Expo Go prevent the actual schedule attempt.
+  const channelReady = await ensureReminderChannel();
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Packitfy: Siap berangkat?',
+      body: 'Cek kembali daftar barang perjalananmu sebelum berangkat.',
+      data: { type: 'test' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 5,
+      repeats: false,
+      ...(Platform.OS === 'android'
+        ? { channelId: PACKING_REMINDER_CHANNEL_ID }
+        : {}),
+    },
+  });
+  return { channelReady };
 }
 
 export async function getReminderPermissionStatus(): Promise<'granted' | 'denied' | 'undetermined'> {
