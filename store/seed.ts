@@ -1,9 +1,9 @@
 import {
-  createTrip,
-  createItem,
   getTrips,
   getItems,
+  isSeeded,
   markSeeded,
+  replaceAllTripData,
   generateId,
 } from './storage';
 import { Trip, Item } from './types';
@@ -12,13 +12,28 @@ import { Trip, Item } from './types';
  * Seeds initial example data only when storage is completely empty (first launch).
  * Returns true if seed was applied, false if skipped.
  */
-export async function seedIfEmpty(): Promise<boolean> {
+let seedOperation: Promise<boolean> | null = null;
+
+export function seedIfEmpty(): Promise<boolean> {
+  if (seedOperation) return seedOperation;
+  seedOperation = seedInitialData().finally(() => {
+    seedOperation = null;
+  });
+  return seedOperation;
+}
+
+async function seedInitialData(): Promise<boolean> {
+  // The marker, not an empty trip list, determines whether this is a first launch.
+  if (await isSeeded()) return false;
+
   const [existingTrips, existingItems] = await Promise.all([
     getTrips(),
     getItems(),
   ]);
 
   if (existingTrips.length > 0 || existingItems.length > 0) {
+    // Existing user data means initialization already happened on an older app version.
+    await markSeeded();
     return false;
   }
 
@@ -124,14 +139,10 @@ export async function seedIfEmpty(): Promise<boolean> {
     },
   ];
 
-  // Write all in parallel
-  await Promise.all([
-    createTrip(trip1),
-    createTrip(trip2),
-    ...trip1Items.map(createItem),
-    ...trip2Items.map(createItem),
-  ]);
-
-  await markSeeded();
+  // Persist the example data and one-time marker together to avoid partial seeding.
+  await replaceAllTripData(
+    [trip1, trip2],
+    [...trip1Items, ...trip2Items]
+  );
   return true;
 }
